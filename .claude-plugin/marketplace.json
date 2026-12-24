@@ -4,5 +4,22 @@
   "owner": {
     "name": "LLM Workstation"
   },
-  "plugins": []
+  "plugins": [
+    {
+      "name": "quiz-maker",
+      "source": "./plugins/quiz-maker",
+      "description": "Turns notes, files or a topic into a multiple-choice quiz that fits Kahoot's import spreadsheet.",
+      "version": "1.0.0",
+      "author": {
+        "name": "LLM Workstation",
+        "url": "https://github.com/DacPhu/llm-workstation-plugins"
+      },
+      "license": "MIT",
+      "keywords": [
+        "quiz",
+        "teaching",
+        "kahoot"
+      ]
+    }
+  ]
 }
