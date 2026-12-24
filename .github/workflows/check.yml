@@ -1,0 +1,41 @@
+# Runs with no secret and no right to change anything. A pull request is checked by the rules of the branch it goes to,
+# before anything of its own runs, so it can't loosen them for itself. The one thing it could change is this file, since
+# GitHub runs the pull request's copy of it: docs/reviewing.md has the maintainer look for that first.
+
+name: check
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      # For a pull request this is main with it merged in, whose first parent is main as it was.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: now
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      # stop-commands: GitHub would act on a line that looks like one of its own commands, or leave it out of the log.
+      - name: The pull request, by main's rules
+        if: github.event_name == 'pull_request'
+        run: |
+          echo "::stop-commands::$(uuidgen)"
+          git -C now worktree add ../was HEAD^1
+          node was/scripts/check.mjs now --base was
+      - name: The rules' own tests, and everything by them
+        working-directory: now
+        run: |
+          npm test
+          npm run check

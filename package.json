@@ -1,0 +1,13 @@
+{
+  "name": "llm-workstation-plugins",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "new": "node scripts/new.mjs",
+    "index": "node scripts/index.mjs",
+    "check": "node scripts/check.mjs",
+    "test": "node --test test/*.test.mjs"
+  }
+}

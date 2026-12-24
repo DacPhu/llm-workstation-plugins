@@ -1,0 +1,8 @@
+{
+  "name": "llm-workstation-plugins",
+  "description": "Plugins for LLM Workstation, each read by a maintainer before it is added.",
+  "owner": {
+    "name": "LLM Workstation"
+  },
+  "plugins": []
+}
