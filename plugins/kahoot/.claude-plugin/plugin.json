@@ -1,0 +1,8 @@
+{
+  "name": "kahoot",
+  "version": "1.0.0",
+  "description": "Adds a tool to LLM Workstation that opens kahoot.it, where you join a Kahoot game and play it yourself.",
+  "author": { "name": "LLM Workstation", "url": "https://github.com/DacPhu/llm-workstation-plugins" },
+  "license": "MIT",
+  "keywords": ["quiz", "kahoot"]
+}
