@@ -12,7 +12,7 @@ them, and a maintainer reads each one before it is added.
 
 It loads in the sessions you start from then on: Cowork tasks that use Claude Code, and `llm-cli` on macOS and Linux.
 Cowork tasks in Plan leave out a plugin that runs programs. A tool in the app has its button at once. To turn a plugin
-off, update it or remove it, look under **Installed**.
+off, update it, remove it or change its settings, look under **Installed**.
 
 The same plugins work in Claude Code without the app, except for tools in the app:
 

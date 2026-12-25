@@ -29,6 +29,8 @@ as a source.
    - text or code from elsewhere, and its licence;
    - for a tool in the app, the site and the hosts that the check lists after `shows:`. Whose are they, and does the
      README say so? The site isn't in this repository, and can change after the merge;
+   - what it asks people to set, which the check lists after `asks:`. Is each needed, and does its sentence say what for?
+     Follow a secret to every place the programs use it;
    - what [isn't accepted](../CONTRIBUTING.md#what-isnt-accepted).
 5. Try it on an account of your computer with nothing private in it and no sign-in to GitHub. `gh` needs one, Git
    doesn't: `git fetch origin pull/<number>/head`, `git switch --detach FETCH_HEAD`, then, in an empty folder,

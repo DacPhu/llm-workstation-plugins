@@ -2,7 +2,8 @@
   "mcpServers": {
     "my-plugin": {
       "command": "node",
-      "args": ["${CLAUDE_PLUGIN_ROOT}/server/main.mjs"]
+      "args": ["${CLAUDE_PLUGIN_ROOT}/server/main.mjs"],
+      "env": { "WORDS_A_MINUTE": "${user_config.words_a_minute}" }
     }
   }
 }

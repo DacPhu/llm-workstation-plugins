@@ -1,10 +1,11 @@
 // A plugin's .claude-plugin/plugin.json: what it is, who made it, and under which licence. Its keys are ones both Claude
 // Code and LLM Workstation read; a plugin's parts are found by their folders, never named here.
 
+import { wrongOptions } from './options.mjs';
 import { fits, isLine, isName, isObject, isSentence, NAME_RULE } from './shape.mjs';
 
 export const MANIFEST = '.claude-plugin/plugin.json';
-const KEYS = ['name', 'version', 'description', 'author', 'license', 'homepage', 'repository', 'keywords'];
+const KEYS = ['name', 'version', 'description', 'author', 'license', 'homepage', 'repository', 'keywords', 'userConfig'];
 const LICENCES = ['0BSD', 'Apache-2.0', 'BSD-2-Clause', 'BSD-3-Clause', 'CC0-1.0', 'CC-BY-4.0', 'ISC', 'MIT', 'MPL-2.0', 'Unlicense'];
 
 // Names that would pass for the app's or for Claude Code's own.
@@ -47,5 +48,5 @@ export function readManifest(text, folder) {
     [m.repository === undefined || isHttps(m.repository), 'Its repository must be an https address.'],
     [m.keywords === undefined || areKeywords(m.keywords), 'Its keywords must be a list of ten at most, of 30 characters each.'],
   ];
-  return { manifest: m, wrong: rules.filter(([ok]) => !ok).map(([, why]) => why) };
+  return { manifest: m, wrong: [...rules.filter(([ok]) => !ok).map(([, why]) => why), ...wrongOptions(m.userConfig)] };
 }
