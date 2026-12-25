@@ -87,6 +87,7 @@ const REFUSED = [
   ['a skill that doesn\'t say when', skill({ description: 'Trims.' }), /SKILL\.md:3: Its description must say what it does/],
   ['hooks in a skill', skill({ hooks: 'x' }), /SKILL\.md:4: “hooks” can't be here/],
   ['a switch that is neither', skill({ 'user-invocable': 'maybe' }), /user-invocable must be true or false/],
+  ...['123', '1e3', 'true', 'Null', '~', '2026-01-01'].map((v) => [`${v} for a tool`, skill({ 'allowed-tools': v }), /SKILL\.md:4: allowed-tools must name tools/]),
   ['a value YAML reads as more', skill({ description: 'Trims a text: use it for long ones.' }), /SKILL\.md:3: .*put double quotes/],
   ['a tab YAML reads as a space', skill({ description: 'Trims a text:\tuse it for long ones.' }), /SKILL\.md:3: .*put double quotes/],
   ['a space YAML keeps', skill({ description: '\u00a0"Trims a text. Use it for long ones."' }), /SKILL\.md:3: .*put double quotes/],

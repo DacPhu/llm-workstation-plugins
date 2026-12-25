@@ -24,6 +24,8 @@ const SKILL_KEYS = ['name', 'description', 'argument-hint', 'disable-model-invoc
 const AGENT = /^agents\/([^/]+)\.md$/;
 const AGENT_KEYS = ['name', 'description', 'tools', 'disallowedTools'];
 const SWITCHES = ['disable-model-invocation', 'user-invocable'];
+const TOOLS = ['allowed-tools', 'tools', 'disallowedTools'];
+const A_TOOL = /^(?!(?:true|false|null)$)[a-z]/i;   // never what YAML reads as a number, a date, true or nothing
 const PLACEHOLDER = /<your [^<>\n]*>/gi;   // what a template leaves to fill in
 
 // A skill's or an agent's front matter: `name` is its folder's or its file's.
@@ -33,6 +35,7 @@ function described(at, text, name, keys, say) {
   for (const [key, { value, line: on }] of fields) {
     if (!keys.includes(key)) say(at, `“${key}” can't be here. Its front matter has ${keys.join(', ')}.`, on);
     else if (SWITCHES.includes(key) && !/^(?:true|false)$/.test(value)) say(at, `${key} must be true or false.`, on);
+    else if (TOOLS.includes(key) && !A_TOOL.test(value)) say(at, `${key} must name tools, such as Read or Bash(wc *).`, on);
   }
   const [named, about] = ['name', 'description'].map((key) => fields.get(key) ?? { line: 1 });
   if (named.value !== name) say(at, `Its name must be ${name}, as its ${SKILL.test(at) ? 'folder' : 'file'} is called.`, named.line);
