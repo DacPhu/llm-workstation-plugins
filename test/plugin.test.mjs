@@ -27,6 +27,19 @@ const server = (changes, name = 'word-tools') => ({
   '.mcp.json': { mcpServers: { [name]: { command: 'node', args: [`${ROOT}/server/main.mjs`], ...changes } } },
   'server/main.mjs': 'process.exit(0);\n',
 });
+const SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" '
+  + 'stroke-linecap="round" stroke-linejoin="round">';
+const icon = (...shapes) => [SVG, ...shapes, '</svg>', ''].join('\n');
+const SITE = { start: 'https://play.example.com/', hosts: ['play.example.com'] };
+const CODE = { characters: 'digits', shortest: 4, longest: 8, parameter: 'code' };
+const BOX = { label: 'Room code', hint: 'Join a room with the code on its screen.', button: 'Join', code: CODE };
+const RACE = { id: 'word-race', title: 'Word race', icon: 'race.svg', width: 420, site: SITE, box: BOX };
+const tools = (...all) => ({ 'app/tools.json': { tools: all }, 'app/race.svg': icon('  <circle cx="8" cy="8" r="5.75"/>') });
+const tool = (changes) => tools({ ...RACE, ...changes });
+const site = (changes) => tool({ site: { ...SITE, ...changes } });
+const box = (changes) => tool({ box: { ...BOX, ...changes } });
+const code = (changes) => box({ code: { ...CODE, ...changes } });
+const drawn = (...shapes) => ({ ...tool(), 'app/race.svg': icon(...shapes) });
 
 test('A plugin that follows the convention passes', (t) => {
   const p = checked(t, {
@@ -40,13 +53,33 @@ test('A plugin that follows the convention passes', (t) => {
   assert.deepEqual(p.runs, []);
 });
 
+test('A plugin may only add tools to the app, two at most, each with a box or none', (t) => {
+  const board = {
+    id: 'board', title: 'Bảng chữ', icon: 'board.svg', width: 720,
+    site: { start: 'https://b.example.org/go?lang=en', hosts: ['a.example.com', 'b.example.org'] },
+  };
+  const p = checked(t, {
+    [SKILL]: null,
+    ...tools(RACE, board),
+    'app/board.svg': icon(
+      '<rect x="2.25" y="2.75" width="11.5" height="8.5" rx="1" fill="currentColor"/>', '<path d="M8 11.25v2.5"/>',
+      '<line x1="1" y1="2" x2="3" y2="4" stroke="none"/>', '<polyline points="6,11 8,10"/>', '<polygon points="1 1 2 2 1 2"/>',
+    ),
+  });
+  assert.equal(said(p), '');
+  assert.deepEqual([p.runs, p.shows], [[], [
+    'Word race, at https://play.example.com/, on play.example.com',
+    'Bảng chữ, at https://b.example.org/go?lang=en, on a.example.com, b.example.org',
+  ]]);
+});
+
 const REFUSED = [
   ['a missing plugin.json', { [PLUGIN]: null }, /^\.claude-plugin\/plugin\.json: It is missing/],
   ['a missing README', { 'README.md': null }, /^README\.md: It is missing/],
   ['a README with no title', { 'README.md': 'Words.\n' }, /^README\.md:1: It must start with a title/],
   ['an empty README', { 'README.md': '' }, /^README\.md:1: It must start with a title/],
   ['a version with no heading', { 'CHANGELOG.md': '# Changes\n\n## 0.9.0\n' }, /^CHANGELOG\.md: It has no "## 1\.0\.0"/],
-  ['nothing added', { [SKILL]: null }, /It adds nothing yet/],
+  ['nothing added', { [SKILL]: null }, /It adds nothing yet: no skill, agent, server, hook or tool/],
   ['a file with no place', { 'package.json': {} }, /^package\.json: It can't be here/],
   ['a commands folder', { 'commands/go.md': 'Go.\n' }, /^commands\/go\.md: It can't be here/],
   ['a file of Git\'s in a skill', { 'skills/trim/.gitattributes': '* text\n' }, /\.gitattributes: It can't be here/],
@@ -118,7 +151,68 @@ const REFUSED = [
   ['installed packages', { ...server(), 'server/node_modules/tidy/index.js': 'x\n' }, /server\/node_modules: A plugin carries no packages/],
   ['a shell line too long to show', { [SKILL]: `${front(TRIM)}!\`${'a'.repeat(1000)}\`\n` }, /SKILL\.md:7: What it runs is too long to show/],
   ['too many shell lines to show', { [SKILL]: `${front(TRIM)}${'!`date`\n'.repeat(101)}` }, /^: It runs more than 100 things/],
+
+  ['a tools.json that isn\'t JSON', { ...tool(), 'app/tools.json': '{' }, /^app\/tools\.json: It isn't JSON\. Expected/],
+  ['no tools', tools(), /^app\/tools\.json: It must be .*, with one or two tools in it/],
+  ['three tools', tools(RACE, RACE, RACE), /^app\/tools\.json: It must be .*, with one or two tools in it/],
+  ['two tools of one id', tools(RACE, RACE), /^app\/tools\.json: Its two tools have one id/],
+  ['an icon with no tools.json', { 'app/race.svg': icon('<path d="M1 1"/>') }, /^app\/tools\.json: It is missing\. It says what in app\/ is/],
+  ['an icon no tool has', { ...tool(), 'app/more.svg': icon('<path d="M1 1"/>') }, /^app\/more\.svg: No tool in app\/tools\.json has it as its icon/],
+  ['a page in app/', { ...tool(), 'app/index.html': '<p>\n' }, /^app\/index\.html: It can't be here/],
+  ['an icon drawn at another size', { ...tool(), 'app/race.svg': '<svg viewBox="0 0 24 24">\n</svg>\n' }, /^app\/race\.svg:1: Its first line must be <svg xmlns/],
+  ['an icon with an event', { ...tool(), 'app/race.svg': icon('<path d="M1 1"/>').replace('<svg', '<svg onload="x"') }, /^app\/race\.svg:1: Its first line must be/],
+  ['an icon with no shape', drawn(), /^app\/race\.svg:2: It must have a shape on each line/],
+  ['an icon left open', { ...tool(), 'app/race.svg': `${SVG}\n<path d="M1 1"/>\n` }, /^app\/race\.svg:2: It must have a shape on each line/],
+  ['a huge icon', drawn(`<path d="M1 1${'h1'.repeat(3000)}"/>`), /^app\/race\.svg: It is over 4 KB/],
 ];
+
+// A tool has no key for a lock, a script, a style or a pattern, and leaves none of its own out.
+const ODD_TOOLS = [
+  tool({ sandbox: false }), tool({ preload: 'x.js' }), site({ css: 'a{}' }), box({ html: '<b>' }), code({ pattern: '.*' }),
+  tool({ site: undefined }), box({ code: undefined }), site({ hosts: 'play.example.com' }), tool({ box: null }),
+];
+for (const files of ODD_TOOLS) {
+  const [given] = files['app/tools.json'].tools;
+  REFUSED.push([`a tool of another shape: ${JSON.stringify(given).slice(75)}`, files, /^app\/tools\.json: word-race: a tool must be \{ "id"/]);
+}
+
+// What a tool's keys don't take.
+const VALUES = [
+  ['its id', (id) => tool({ id }), ['Word race', 'con', 'a'.repeat(41)]],
+  ['its title', (title) => tool({ title }), [
+    '', ' Race', 'Race  on', 'Race\u200b', '<b>Race</b>', 'Race <b>', 'Race ℹ️', 'a'.repeat(25), 'settings', 'Memory & Cowork', 'My Claude', 'LLM tools',
+  ]],
+  ['its icon', (at) => tool({ icon: at }), ['race.png', '../race.svg', 'Race.svg', 'other.svg']],
+  ['its width', (width) => tool({ width }), [359, 721, 420.5]],
+  ['its hosts', (hosts) => site({ hosts }), [
+    [], [7], ['*.example.com'], ['example'], ['Play.example.com'], ['play.example.com.'], ['play.example.com:443'], ['127.0.0.1'], ['0x7f.1'], ['[::1]'],
+    ['nas.local'], ['a.localhost'], ['printer.home.arpa'], ['xn--caf-dma.example.com'], ['a', 'b', 'c', 'd', 'e', 'f'].map((n) => `${n}.example`),
+  ]],
+  ['its start', (start) => site({ start }), [
+    'http://play.example.com/', 'https://play.example.com', 'https://play.example.com:8443/', 'https://me@play.example.com/', 'https://play.example.com/#a',
+    'https://play.example.com/a b', 'https://www.example.com/', 'https://play.example.com.example.org/', 'javascript:alert(1)', 'play.example.com',
+  ]],
+  ['its box\'s label', (label) => box({ label }), ['', 'a'.repeat(25), '<i>Code</i>']],
+  ['its box\'s hint', (hint) => box({ hint }), ['a'.repeat(101), 'Two\nlines']],
+  ['its box\'s button', (button) => box({ button }), ['a'.repeat(13), '→']],
+  ['its code\'s characters', (characters) => code({ characters }), ['any', '[0-9]']],
+  ['its code\'s shortest and longest', (lengths) => code(lengths), [{ shortest: 0 }, { longest: 33 }, { shortest: 9 }]],
+  ['its code\'s parameter', (parameter) => code({ parameter }), ['', '1code', 'code&x', 'a'.repeat(33)]],
+];
+for (const [what, given, values] of VALUES) {
+  test(`Refused, with the rule: ${what}`, (t) => {
+    for (const v of values) assert.match(said(checked(t, given(v))), new RegExp(`^app/tools\\.json: (?:word-race|tool 1): ${what} must be `, 'm'), JSON.stringify(v));
+  });
+}
+
+test('An icon has shapes and their numbers, a line for each, and nothing else', (t) => {
+  for (const line of [
+    '<script>alert(1)</script>', '<style>a{}</style>', '<image href="https://example.com/a.png"/>', '<use href="#a"/>', '<g><path d="M1 1"/></g>',
+    '<path d="M1 1"/><path d="M2 2"/>', '<!-- a -->', '&lt;', '', '<path d="M1 1" onload="x"/>', '<path d="M1 1" style="fill:red"/>',
+    '<path d="M1 1" fill="url(#a)"/>', '<path d="M1 1" transform="scale(9)"/>', '<path d="M1 1" d="M2 2"/>', '<path d="1 1"/>', '<path/>',
+    '<circle r="1e9"/>', '<circle r="100"/>', '<constructor a="1"/>', '<path constructor="1"/>',
+  ]) assert.match(said(checked(t, drawn('<path d="M1 1h2"/>', line))), /^app\/race\.svg:3: This line must be one path, circle, rect/, line);
+});
 
 for (const [what, changes, why] of REFUSED) {
   test(`Refused: ${what}`, (t) => assert.match(said(checked(t, changes, { mayRun: true })), new RegExp(why, 'm')));
@@ -161,10 +255,12 @@ for (const [what, files, line] of RUNS) {
 }
 
 test('A file marked as a program is one', { skip: process.platform === 'win32' }, (t) => {
-  const dir = tempDir(t);
-  put(dir, { ...GOOD, 'skills/trim/notes.md': 'Notes.\n' });
-  fs.chmodSync(path.join(dir, 'skills/trim/notes.md'), 0o755);
-  const [{ at, what }, ...more] = checkPlugin(dir, 'word-tools').runs;
-  assert.deepEqual([at, more], ['skills/trim/notes.md', []]);
-  assert.match(what, /^a program, as it is marked executable/);
+  for (const file of ['skills/trim/notes.md', 'app/race.svg']) {
+    const dir = tempDir(t);
+    put(dir, { ...GOOD, ...tool(), 'skills/trim/notes.md': 'Notes.\n' });
+    fs.chmodSync(path.join(dir, file), 0o755);
+    const [{ at, what }, ...more] = checkPlugin(dir, 'word-tools').runs;
+    assert.deepEqual([at, more], [file, []]);
+    assert.match(what, /^a program, as it is marked executable/);
+  }
 });

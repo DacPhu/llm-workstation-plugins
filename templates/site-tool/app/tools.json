@@ -1,0 +1,20 @@
+{
+  "tools": [
+    {
+      "id": "my-plugin",
+      "title": "<your tool's name>",
+      "icon": "icon.svg",
+      "width": 420,
+      "site": {
+        "start": "https://<your site>/",
+        "hosts": ["<your site>"]
+      },
+      "box": {
+        "label": "Room code",
+        "hint": "<your sentence: what people do there>",
+        "button": "Join",
+        "code": { "characters": "digits", "shortest": 4, "longest": 8, "parameter": "code" }
+      }
+    }
+  ]
+}

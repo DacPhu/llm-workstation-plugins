@@ -7,8 +7,9 @@ the app, LLM Workstation. It can add:
 - **Agents:** helpers with instructions of their own, which Claude hands work to.
 - **MCP servers:** tools Claude can call.
 - **Hooks:** programs run at set moments of a session.
+- **Tools in the app:** a site beside the app's own tools, in a page of its own.
 
-It can't add a view, a panel or a theme to the app itself.
+It can't add a view, a panel or a theme of its own making to the app.
 
 Skills and agents are text, which is enough for most ideas. Servers and hooks run programs on other people's computers,
 so [they take longer to accept](#plugins-that-run-programs).
@@ -30,9 +31,15 @@ You need Git and Node 22 or later. There is nothing to install.
    npm run new word-tools server
    ```
 
-3. Fill in `plugins/word-tools`: everything marked `<your …>`, and the skill or the server itself. The template's skill
-   is called `hello`: name its folder and its `name` after what yours does. For an agent or a hook, start from the skill
-   template and put `agents/` or `hooks/` in the place of `skills/`.
+   For a tool in the app:
+
+   ```
+   npm run new word-tools site-tool
+   ```
+
+3. Fill in `plugins/word-tools`: everything marked `<your …>`, and the skill, the server or the tool itself. The
+   template's skill is called `hello`: name its folder and its `name` after what yours does. For an agent or a hook,
+   start from the skill template and put `agents/` or `hooks/` in the place of `skills/`.
    [The convention](docs/convention.md) says what goes where.
 4. Bring the index up to date and check everything. The index is `.claude-plugin/marketplace.json`, the list the app
    reads: commit it too. The check says what to fix, and where.
@@ -51,7 +58,8 @@ claude --plugin-dir plugins/word-tools
 ```
 
 To see it as others will, push it to your fork's `main` branch, and in the app's Extensions add your fork as a source.
-After another push, choose **Fetch the sources again** there: the app keeps what it read for a day.
+After another push, choose **Fetch the sources again** there: the app keeps what it read for a day. A tool in the app can
+only be tried this way.
 
 ## Open the pull request
 
@@ -88,5 +96,6 @@ plugin installs no packages and downloads no code.
 - Taking keys, passwords or files the person didn't point to, or sending anything its README doesn't name.
 - Instructions that hide something from the person, or work around their permissions or the app's protections.
 - Help with cheating, such as answering a test or a live quiz for someone, or with breaking another service's terms.
-- Someone else's work without a licence that allows it, or a name that passes for someone else's product.
+- Someone else's work without a licence that allows it, or a plugin that passes for someone else's product. A tool may
+  name the site it opens. It takes none of the site's logo, shapes or colours, and its README says whose site it is.
 - Ads and tracking.

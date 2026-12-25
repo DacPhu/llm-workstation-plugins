@@ -1,0 +1,8 @@
+{
+  "name": "my-plugin",
+  "version": "1.0.0",
+  "description": "<your sentence: what it does for the person>",
+  "author": { "name": "<your name>" },
+  "license": "MIT",
+  "keywords": []
+}

@@ -27,10 +27,13 @@ as a source.
    - anything that keeps something from the person, or gets around being asked;
    - addresses, commands and paths, and why each is there: a path after an `@` puts that file before Claude at once;
    - text or code from elsewhere, and its licence;
+   - for a tool in the app, the site and the hosts that the check lists after `shows:`. Whose are they, and does the
+     README say so? The site isn't in this repository, and can change after the merge;
    - what [isn't accepted](../CONTRIBUTING.md#what-isnt-accepted).
 5. Try it on an account of your computer with nothing private in it and no sign-in to GitHub. `gh` needs one, Git
    doesn't: `git fetch origin pull/<number>/head`, `git switch --detach FETCH_HEAD`, then, in an empty folder,
-   `claude --plugin-dir <path to this repository>/plugins/<name>`.
+   `claude --plugin-dir <path to this repository>/plugins/<name>`. A tool shows only in the app: push the commit to the
+   `main` branch of a repository of your own, and add that as a source in Extensions.
 6. If a commit arrived meanwhile, read that too. Then merge.
 
 ## Plugins that run programs

@@ -25,7 +25,7 @@ const refuses = (root, base, why) => {
 
 test('This repository passes', () => passes(ROOT));
 
-for (const [template, runs] of [['skill', false], ['server', true]]) {
+for (const [template, runs] of [['skill', false], ['server', true], ['site-tool', false]]) {
   test(`A new plugin from the ${template} template passes once it is filled in`, (t) => {
     const root = tempRepo(t, {}, runs ? ['count-words'] : []);
     newPlugin(root, 'count-words', template);
@@ -34,7 +34,7 @@ for (const [template, runs] of [['skill', false], ['server', true]]) {
     for (const at of fs.readdirSync(dir, { recursive: true }).filter((f) => fs.statSync(path.join(dir, f)).isFile())) {
       const text = fs.readFileSync(path.join(dir, at), 'utf8');
       assert.doesNotMatch(text, /my-plugin/, at);
-      fs.writeFileSync(path.join(dir, at), text.replace(/<your [^>]*>/g, 'Counts words and lines'));
+      fs.writeFileSync(path.join(dir, at), text.replaceAll('<your site>', 'words.example.com').replace(/<your [^>]*>/g, 'Counts words and lines'));
     }
     refuses(root, undefined, /out of step with the plugins/);
     writeCatalog(root);
@@ -48,7 +48,7 @@ test('A new plugin takes a name and a template there are, and replaces none', (t
   assert.throws(() => newPlugin(root, '../word'), /Its name must be lowercase words/);
   assert.throws(() => newPlugin(root), /Its name must be lowercase words/);
   assert.throws(() => newPlugin(root, 'claude-words'), /Its name would pass for/);
-  assert.throws(() => newPlugin(root, 'words', 'theme'), /no template named theme\. Choose server or skill/);
+  assert.throws(() => newPlugin(root, 'words', 'theme'), /no template named theme\. Choose one of server, site-tool, skill\./);
   assert.throws(() => newPlugin(root, 'word-tools'), /is there already/);
 });
 
