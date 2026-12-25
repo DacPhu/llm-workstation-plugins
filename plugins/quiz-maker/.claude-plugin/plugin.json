@@ -1,0 +1,8 @@
+{
+  "name": "quiz-maker",
+  "version": "1.0.0",
+  "description": "Turns notes, files or a topic into a multiple-choice quiz that fits Kahoot's import spreadsheet.",
+  "author": { "name": "LLM Workstation", "url": "https://github.com/DacPhu/llm-workstation-plugins" },
+  "license": "MIT",
+  "keywords": ["quiz", "teaching", "kahoot"]
+}
