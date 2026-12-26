@@ -29,6 +29,9 @@ as a source.
    - text or code from elsewhere, and its licence;
    - for a tool in the app, the site and the hosts that the check lists after `shows:`. Whose are they, and does the
      README say so? The site isn't in this repository, and can change after the merge;
+   - the tool's four texts, on the same line: its title, and its box's hint, label and button. People read them in the
+     app, so none may pass for the app's own word or ask for a password. The check can't tell, nor does it see a name
+     spelled wholly in letters of another alphabet that look the same, such as Мар, in Cyrillic, for Map;
    - what it asks people to set, which the check lists after `asks:`. Is each needed, and does its sentence say what for?
      Follow a secret to every place the programs use it;
    - what [isn't accepted](../CONTRIBUTING.md#what-isnt-accepted).

@@ -227,16 +227,20 @@ own there:
 | Key | |
 |---|---|
 | `id` | Its name. It never changes: a tool with another one is another tool. |
-| `title` | What people read on it, 24 characters at most. None of the app's own names. |
+| `title` | What people read on it: letters, digits and `&`, `'`, `+`, `-` or `!`, 24 characters at most. None of the app's own names, and not the other tool's. |
 | `icon` | An `.svg` file in `app/`. |
 | `width` | How wide it opens, from 360 to 720. |
-| `site` | `start`: the https address it opens. `hosts`: one to five exact names of public sites, the start's among them. The page can't leave them. |
+| `site` | `start`: the https address it opens. `hosts`: one to five exact names of public sites, each once, the start's among them. The page can't leave them. |
 | `box` | If you like, a box for a code or a link to the site: its `label` and its `button`, 24 and 12 characters at most, and a `hint` of 100. |
 | `code` | What the box takes: `digits` or `letters and digits`, from `shortest` to `longest` of them, 32 at most. It goes in the `parameter` of the start's address: 4821 opens `https://play.example.com/?code=4821`. |
 
+People read the title and the box's three texts among the app's own words, so none may pass for one of those. They don't
+name the app, Claude, Anthropic, Codex, ChatGPT, Gemini or Antigravity, though the plugin's description may, and none has
+a Latin letter beside a Cyrillic or a Greek one.
+
 It has no other key: a tool is a site, never a page or a program of the plugin's. The app adds nothing to the site's
-page and reads nothing of it, and the page gets no camera, microphone, location, download or new window. No plugin can
-change that.
+page and reads nothing of it. The page gets no camera, microphone, location, download, new window or service worker, and
+its scripts connect only over `https` and `wss`, at port 443. No plugin can change that.
 
 A tool needs LLM Workstation 2.3.0 or later, and its README says so. An older one refuses the plugin, and Claude Code
 leaves the tool out.

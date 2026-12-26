@@ -73,7 +73,7 @@ test('A plugin may only add tools to the app, two at most, each with a box or no
   });
   assert.equal(said(p), '');
   assert.deepEqual([p.runs, p.shows], [[], [
-    'Word race, at https://play.example.com/, on play.example.com',
+    'Word race, at https://play.example.com/, on play.example.com. Its box says: “Join a room with the code on its screen.”, “Room code”, “Join”',
     'Bảng chữ, at https://b.example.org/go?lang=en, on a.example.com, b.example.org',
   ]]);
 });
@@ -193,7 +193,8 @@ const REFUSED = [
   ['a tools.json that isn\'t JSON', { ...tool(), 'app/tools.json': '{' }, /^app\/tools\.json: It isn't JSON\. Expected/],
   ['no tools', tools(), /^app\/tools\.json: It must be .*, with one or two tools in it/],
   ['three tools', tools(RACE, RACE, RACE), /^app\/tools\.json: It must be .*, with one or two tools in it/],
-  ['two tools of one id', tools(RACE, RACE), /^app\/tools\.json: Its two tools have one id/],
+  ['two tools of one id', tools(RACE, { ...RACE, title: 'Other' }), /^app\/tools\.json: Its two tools have one id/],
+  ['two tools of one title', tools(RACE, { ...RACE, id: 'other', title: 'WORD-RACE!' }), /^app\/tools\.json: Its two tools have one title/],
   ['an icon with no tools.json', { 'app/race.svg': icon('<path d="M1 1"/>') }, /^app\/tools\.json: It is missing\. It says what in app\/ is/],
   ['an icon no tool has', { ...tool(), 'app/more.svg': icon('<path d="M1 1"/>') }, /^app\/more\.svg: No tool in app\/tools\.json has it as its icon/],
   ['a page in app/', { ...tool(), 'app/index.html': '<p>\n' }, /^app\/index\.html: It can't be here/],
@@ -217,22 +218,17 @@ for (const files of ODD_TOOLS) {
 // What a tool's keys don't take.
 const VALUES = [
   ['its id', (id) => tool({ id }), ['Word race', 'con', 'a'.repeat(41)]],
-  ['its title', (title) => tool({ title }), [
-    '', ' Race', 'Race  on', 'Race\u200b', '<b>Race</b>', 'Race <b>', 'Race ℹ️', 'a'.repeat(25), 'settings', 'Memory & Cowork', 'My Claude', 'LLM tools',
-  ]],
   ['its icon', (at) => tool({ icon: at }), ['race.png', '../race.svg', 'Race.svg', 'other.svg']],
   ['its width', (width) => tool({ width }), [359, 721, 420.5]],
   ['its hosts', (hosts) => site({ hosts }), [
     [], [7], ['*.example.com'], ['example'], ['Play.example.com'], ['play.example.com.'], ['play.example.com:443'], ['127.0.0.1'], ['0x7f.1'], ['[::1]'],
     ['nas.local'], ['a.localhost'], ['printer.home.arpa'], ['xn--caf-dma.example.com'], ['a', 'b', 'c', 'd', 'e', 'f'].map((n) => `${n}.example`),
+    ['play.example.com', 'play.example.com'],
   ]],
   ['its start', (start) => site({ start }), [
     'http://play.example.com/', 'https://play.example.com', 'https://play.example.com:8443/', 'https://me@play.example.com/', 'https://play.example.com/#a',
     'https://play.example.com/a b', 'https://www.example.com/', 'https://play.example.com.example.org/', 'javascript:alert(1)', 'play.example.com',
   ]],
-  ['its box\'s label', (label) => box({ label }), ['', 'a'.repeat(25), '<i>Code</i>']],
-  ['its box\'s hint', (hint) => box({ hint }), ['a'.repeat(101), 'Two\nlines']],
-  ['its box\'s button', (button) => box({ button }), ['a'.repeat(13), '→']],
   ['its code\'s characters', (characters) => code({ characters }), ['any', '[0-9]']],
   ['its code\'s shortest and longest', (lengths) => code(lengths), [{ shortest: 0 }, { longest: 33 }, { shortest: 9 }]],
   ['its code\'s parameter', (parameter) => code({ parameter }), ['', '1code', 'code&x', 'a'.repeat(33)]],
@@ -264,6 +260,40 @@ for (const [what, given, values] of SETTINGS) {
     for (const v of values) assert.match(said(checked(t, asks({ most_words: given(v) }))), new RegExp(`plugin\\.json: userConfig, most_words: ${what} must be `, 'm'), JSON.stringify(v));
   });
 }
+
+// What people read on a tool: which of its texts, the rule, and texts that aren't so. The app refuses the same, in the
+// same sentences.
+const ALL = ['title', 'label', 'hint', 'button'];
+const read = (key, v) => (key === 'title' ? tool({ title: v }) : box({ [key]: v }));
+const A_LINE = (max) => `a plain line of ${max} characters at most that starts with a letter or a digit`;
+const NO_LINE = ['', ' a', 'a ', 'a  b', 'a\nb', 'a\u00a0b', 'a\u200bb', 'a\ufe0f', '-a', '→', '<b>a</b>', 'a “b”', 'a "b"', 'a ℹ️'];
+const TEXTS = [
+  [['title'], `${A_LINE(24)}, with no sign but & ' + - and !`, [...NO_LINE, 'a'.repeat(25), 'Race.', 'Race: on', 'Race? On', 'a/b']],
+  [['label'], A_LINE(24), [...NO_LINE, 'a'.repeat(25)]],
+  [['hint'], A_LINE(100), [...NO_LINE, 'a'.repeat(101)]],
+  [['button'], A_LINE(12), [...NO_LINE, 'a'.repeat(13)]],
+  [ALL, 'in one alphabet, with no Latin letter beside a Cyrillic or a Greek one', ['S\u0435ttings', '\u039aahoot', 'PIN \u0438\u0433\u0440\u044b']],
+  [ALL, 'free of the names LLM Workstation, Claude, Anthropic, Codex, ChatGPT, Gemini and Antigravity', [
+    'My Claude', 'Cl\u00e1ude\'s', '\uff23laude', 'Anthropic', 'codex-2', 'Chat GPT', 'Gemini3', 'Antigravity',
+  ]],
+  [['title', 'hint'], 'free of the names LLM Workstation, Claude, Anthropic, Codex, ChatGPT, Gemini and Antigravity', ['LLM-Workstation']],
+  [['title'], 'a name of its own, not one of the app\'s', ['settings', 'Set-tings!', '\uff33ettings', 'Memory + Cowork']],
+];
+for (const [keys, rule, values] of TEXTS) {
+  for (const key of keys) {
+    const what = key === 'title' ? 'its title' : `its box's ${key}`;
+    test(`Refused, with the rule: ${what} must be ${rule}`, (t) => {
+      for (const v of values) assert.ok(said(checked(t, read(key, v))).split('\n').includes(`app/tools.json: word-race: ${what} must be ${rule}.`), JSON.stringify(v));
+    });
+  }
+}
+
+test('What people read on a tool may be in any language, with plain punctuation', (t) => {
+  for (const [key, ...texts] of [
+    ['title', 'Đố vui 24', 'Who\'s who +1!', 'Вопросы', 'क्विज़', 'Claudette', 'Jeanclaude', 'Mapping', 'LLM quiz'],
+    ['label', 'Mã phòng (4/8)'], ['hint', 'Your friend’s code: 4 to 8 digits, or its link; then Join!'], ['button', 'Войти'],
+  ]) for (const v of texts) assert.equal(said(checked(t, read(key, v))), '', v);
+});
 
 test('An icon has shapes and their numbers, a line for each, and nothing else', (t) => {
   for (const line of [
