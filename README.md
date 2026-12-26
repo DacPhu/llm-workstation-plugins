@@ -11,10 +11,10 @@ them, and a maintainer reads each one before it is added.
    the plugin adds and what it runs on your computer. If you agree, choose **Install**.
 
 It loads in the sessions you start from then on: Cowork tasks that use Claude Code, and `llm-cli` on macOS and Linux.
-Cowork tasks in Plan leave out a plugin that runs programs. To turn a plugin off, update it or remove it, look under
-**Installed**.
+Cowork tasks in Plan leave out a plugin that runs programs. A tool in the app has its button at once. To turn a plugin
+off, update it or remove it, look under **Installed**.
 
-The same plugins work in Claude Code without the app:
+The same plugins work in Claude Code without the app, except for tools in the app:
 
 ```
 /plugin marketplace add DacPhu/llm-workstation-plugins
@@ -24,7 +24,7 @@ The same plugins work in Claude Code without the app:
 ## Add yours
 
 [CONTRIBUTING.md](CONTRIBUTING.md) goes from a template to a pull request, and [the convention](docs/convention.md)
-says what a plugin may hold. A skill or an agent is only text, so you don't have to write a program.
+says what a plugin may hold. A skill, an agent or a tool in the app needs no program.
 
 ## Something wrong?
 

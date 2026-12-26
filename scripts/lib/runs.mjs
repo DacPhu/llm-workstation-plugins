@@ -17,8 +17,8 @@ const VARIABLE = /^[A-Z][A-Z0-9_]{0,59}$/;
 
 // What a skill runs as it loads: !`…`, or a block that opens with ```!
 const SHELL = /```!([\s\S]*?)(?:```|$)|!`(?!``!)([^`]*)/g;
-// Files that are only read. One of any other kind may be run.
-const READ_ONLY = /(?:^|\/)(?:LICENSE|NOTICE)$|\.(?:md|txt|json|csv|tsv|yaml|yml|toml)$/;
+// Files that are only read: these kinds, and a tool's icon, which tools.mjs holds to shapes. One of any other may be run.
+const READ_ONLY = /(?:^|\/)(?:LICENSE|NOTICE)$|\.(?:md|txt|json|csv|tsv|yaml|yml|toml)$|^app\/[^/]+\.svg$/;
 const SHOWS = { lines: 100, long: 900 };   // the most the app can show a person before they install it
 
 const A_HOOK = 'a hook must be { "type": "command", "command": "node \\"${CLAUDE_PLUGIN_ROOT}/hooks/….mjs\\"" }, '

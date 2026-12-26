@@ -16,11 +16,12 @@ plugins/word-tools/
   agents/<name>.md              an agent
   .mcp.json, server/            its MCP servers, and their programs
   hooks/hooks.json, hooks/      its hooks, and their programs
+  app/tools.json, app/*.svg     its tools in the app, and an icon for each
 ```
 
-The first three are always there, with at least one skill, agent, server or hook.
+The first three are always there, with at least one skill, agent, server, hook or tool.
 
-- **Names:** a plugin, a skill, an agent and a server each have a name of lowercase words joined by hyphens, 40
+- **Names:** a plugin, a skill, an agent, a server and a tool each have a name of lowercase words joined by hyphens, 40
   characters at most. A plugin's, a skill's and an agent's is also its folder's or its file's. A plugin's never has
   `claude` or `anthropic` in it, nor starts with `llm-proxy`, `llm-workstation`, `official` or `cc-plugin`.
 - **Files:** text only, in UTF-8 with plain line breaks (LF), without hidden characters. File names have the letters
@@ -53,7 +54,7 @@ The first three are always there, with at least one skill, agent, server or hook
 | `homepage`, `repository` | Two https addresses, if you like. |
 | `keywords` | Ten short words at most, if you like. |
 
-It has no other key. Skills, agents, servers and hooks are found by their folders.
+It has no other key. Skills, agents, servers, hooks and tools are found by their folders.
 
 ## README.md and CHANGELOG.md
 
@@ -132,10 +133,73 @@ says then what to set. [Claude Code's page on MCP](https://code.claude.com/docs/
 A hook may also have a `timeout`, and a `statusMessage` of 100 characters at most.
 [Claude Code's page on hooks](https://code.claude.com/docs/en/hooks) lists the events and what a hook is told.
 
+## Tools in the app
+
+`app/tools.json` names one or two tools. Each has a button beside the app's own tools, and opens a site in a page of its
+own there:
+
+```json
+{
+  "tools": [
+    {
+      "id": "word-race",
+      "title": "Word race",
+      "icon": "race.svg",
+      "width": 420,
+      "site": {
+        "start": "https://play.example.com/",
+        "hosts": ["play.example.com"]
+      },
+      "box": {
+        "label": "Room code",
+        "hint": "Join a room with the code on its screen.",
+        "button": "Join",
+        "code": { "characters": "digits", "shortest": 4, "longest": 8, "parameter": "code" }
+      }
+    }
+  ]
+}
+```
+
+| Key | |
+|---|---|
+| `id` | Its name. It never changes: a tool with another one is another tool. |
+| `title` | What people read on it: letters, digits and `&`, `'`, `+`, `-` or `!`, 24 characters at most. None of the app's own names, and not the other tool's. |
+| `icon` | An `.svg` file in `app/`. |
+| `width` | How wide it opens, from 360 to 720. |
+| `site` | `start`: the https address it opens. `hosts`: one to five exact names of public sites, each once, the start's among them. The page can't leave them. |
+| `box` | If you like, a box for a code or a link to the site: its `label` and its `button`, 24 and 12 characters at most, and a `hint` of 100. |
+| `code` | What the box takes: `digits` or `letters and digits`, from `shortest` to `longest` of them, 32 at most. It goes in the `parameter` of the start's address: 4821 opens `https://play.example.com/?code=4821`. |
+
+People read the title and the box's three texts among the app's own words, so none may pass for one of those. They don't
+name the app, Claude, Anthropic, Codex, ChatGPT, Gemini or Antigravity, though the plugin's description may, and none has
+a Latin letter beside a Cyrillic or a Greek one.
+
+It has no other key: a tool is a site, never a page or a program of the plugin's. The app adds nothing to the site's
+page and reads nothing of it. The page gets no camera, microphone, location, download, new window or service worker, and
+its scripts connect only over `https` and `wss`, at port 443. No plugin can change that.
+
+A tool needs LLM Workstation 2.3.0 or later, and its README says so. An older one refuses the plugin, and Claude Code
+leaves the tool out.
+
+The icon is 16 by 16, in the colour of the text around it. Its first and last lines are always these, with a shape on
+each line between them:
+
+```svg
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+  <circle cx="8" cy="8" r="5.75"/>
+  <path d="M8 5v3.25L10.25 10"/>
+</svg>
+```
+
+A shape is a `path`, `circle`, `rect`, `line`, `polyline` or `polygon` with its numbers, and a `fill` and a `stroke` of
+`none` or `currentColor` if you like. The whole is 4 KB at most.
+
 ## Programs
 
 [A maintainer reads them](../CONTRIBUTING.md#plugins-that-run-programs) before the check passes. Any file but `.md`, `.txt`,
-`.json`, `.csv`, `.tsv`, `.yaml`, `.yml` and `.toml` counts as a program, and so does one marked executable.
+`.json`, `.csv`, `.tsv`, `.yaml`, `.yml`, `.toml` and a tool's icon counts as a program, and so does one marked
+executable.
 
 - Each is readable source, and needs only what comes with Node, Python or the shell.
 - It keeps what it needs later in the folder `CLAUDE_PLUGIN_DATA` names. The app puts the plugin's own folder back as it

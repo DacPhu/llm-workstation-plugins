@@ -1,4 +1,4 @@
-// A new plugin from a template: `npm run new <name>`, or `npm run new <name> server` for one with an MCP server.
+// A new plugin from a template: `npm run new <name>` for a skill, or `npm run new <name> server` or `site-tool`.
 
 import fs from 'node:fs';
 import path from 'node:path';
@@ -11,7 +11,7 @@ export function newPlugin(root, name, template = 'skill') {
   const templates = foldersIn(root, 'templates');
   const into = path.join(root, 'plugins', String(name));
   if (badName(name)) throw new Error(`${badName(name)} Write npm run new word-tools, for example.`);
-  if (!templates.includes(template)) throw new Error(`There is no template named ${template}. Choose ${templates.join(' or ')}.`);
+  if (!templates.includes(template)) throw new Error(`There is no template named ${template}. Choose one of ${templates.join(', ')}.`);
   if (fs.existsSync(into)) throw new Error(`plugins/${name} is there already.`);
   for (const [at, { text }] of readFolder(path.join(root, 'templates', template)).files) {
     fs.mkdirSync(path.dirname(path.join(into, at)), { recursive: true });

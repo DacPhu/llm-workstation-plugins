@@ -1,11 +1,12 @@
 // One plugin's folder against docs/convention.md: its files, its plugin.json, its README and CHANGELOG, each skill and
-// agent, and what it runs.
+// agent, what it runs, and the tools it adds to the app.
 
 import { lineAt, readFolder } from './files.mjs';
 import { front } from './front.mjs';
 import { MANIFEST, readManifest } from './manifest.mjs';
 import { HOOKS, SERVERS, whatRuns } from './runs.mjs';
 import { isName, isSentence, NAME_RULE } from './shape.mjs';
+import { TOOLS as APP_TOOLS, whatShows } from './tools.mjs';
 
 // Where a file may be: the app refuses a plugin with a part it can't show. No other name starts with a dot, since Git
 // reads files of its own from any folder.
@@ -15,6 +16,7 @@ const PLACE = new RegExp(`^(?:${[
   'CHANGELOG\\.md',
   '(?:LICENSE|NOTICE)(?:\\.md|\\.txt)?',
   '\\.mcp\\.json',
+  'app/(?:tools\\.json|[^/.]+\\.svg)',
   'agents/[^/.][^/]*\\.md',
   '(?:skills/[^/.][^/]*|hooks|server)(?:/[^/.][^/]*)+',
 ].join('|')})$`);
@@ -27,6 +29,7 @@ const SWITCHES = ['disable-model-invocation', 'user-invocable'];
 const TOOLS = ['allowed-tools', 'tools', 'disallowedTools'];
 const A_TOOL = /^(?!(?:true|false|null)$)[a-z]/i;   // never what YAML reads as a number, a date, true or nothing
 const PLACEHOLDER = /<your [^<>\n]*>/gi;   // what a template leaves to fill in
+const filled = (left) => (left === '<your site>' ? 'play.example.com' : 'What its author writes');
 
 // A skill's or an agent's front matter: `name` is its folder's or its file's.
 function described(at, text, name, keys, say) {
@@ -54,12 +57,13 @@ function skillsAndAgents(files, say) {
   for (const at of folders) if (!files.has(`${at}/SKILL.md`)) say(at, 'It has no SKILL.md.');
 }
 
-// { manifest, files, bytes, runs, problems, waits }. `mayRun`: a maintainer said it may run programs; `waits`: none has
-// yet, which is the last of its problems. `template`: its placeholders are still to be filled in.
+// { manifest, files, bytes, runs, shows, problems, waits }. `shows`: the sites its tools open. `mayRun`: a maintainer said
+// it may run programs; `waits`: none has yet, which is the last of its problems. `template`: its placeholders are still to
+// be filled in.
 export function checkPlugin(dir, name, { mayRun = false, template = false } = {}) {
   const { files, bytes, problems } = readFolder(dir);
   const say = (at, why, line) => problems.push({ at, line, why });
-  if (template) for (const f of files.values()) f.text = f.text.replace(PLACEHOLDER, 'What its author writes here');
+  if (template) for (const f of files.values()) f.text = f.text.replace(PLACEHOLDER, filled);
   // A file's text, or '' once it is said to be missing.
   const need = (at, why) => {
     if (!files.has(at)) say(at, `It is missing. ${why}`);
@@ -87,9 +91,11 @@ export function checkPlugin(dir, name, { mayRun = false, template = false } = {}
   skillsAndAgents(files, say);
   if (hasIn('hooks/')) need(HOOKS, 'It says what in hooks/ runs, and when.');
   if (hasIn('server/')) need(SERVERS, 'It says what in server/ runs.');
-  if (!hasIn('skills/') && !hasIn('agents/') && !files.has(SERVERS) && !files.has(HOOKS)) {
-    say('', 'It adds nothing yet: no skill, agent, server or hook.');
+  if (hasIn('app/')) need(APP_TOOLS, 'It says what in app/ is.');
+  if (!hasIn('skills/') && !hasIn('agents/') && !files.has(SERVERS) && !files.has(HOOKS) && !files.has(APP_TOOLS)) {
+    say('', 'It adds nothing yet: no skill, agent, server, hook or tool.');
   }
+  const shows = whatShows(files, say);
 
   const { runs, problems: unsafe } = whatRuns(files);
   problems.push(...unsafe);
@@ -97,5 +103,5 @@ export function checkPlugin(dir, name, { mayRun = false, template = false } = {}
   if (waits) {
     say('', 'It runs programs, so a maintainer reads them first. See "Plugins that run programs" in CONTRIBUTING.md.');
   }
-  return { manifest, files, bytes, runs, problems, waits };
+  return { manifest, files, bytes, runs, shows, problems, waits };
 }
