@@ -14,9 +14,10 @@ const HOOK_COMMAND = new RegExp(`^(?:${INTERPRETERS}) "\\$\\{CLAUDE_PLUGIN_ROOT\
 const SERVER_COMMAND = new RegExp(`^(?:${INTERPRETERS})$`);
 const SERVER_ARG = /^\$\{CLAUDE_PLUGIN_ROOT\}\/(server\/[^$]+)$/;
 const VARIABLE = /^[A-Z][A-Z0-9_]{0,59}$/;
+const OPTION = /^\$\{user_config\.\w+\}$/;   // which one: options.mjs checks
 
 // What a skill runs as it loads: !`…`, or a block that opens with ```!
-const SHELL = /```!([\s\S]*?)(?:```|$)|!`(?!``!)([^`]*)/g;
+export const SHELL = /```!([\s\S]*?)(?:```|$)|!`(?!``!)([^`]*)/g;
 // Files that are only read: these kinds, and a tool's icon, which tools.mjs holds to shapes. One of any other may be run.
 const READ_ONLY = /(?:^|\/)(?:LICENSE|NOTICE)$|\.(?:md|txt|json|csv|tsv|yaml|yml|toml)$|^app\/[^/]+\.svg$/;
 const SHOWS = { lines: 100, long: 900 };   // the most the app can show a person before they install it
@@ -24,7 +25,7 @@ const SHOWS = { lines: 100, long: 900 };   // the most the app can show a person
 const A_HOOK = 'a hook must be { "type": "command", "command": "node \\"${CLAUDE_PLUGIN_ROOT}/hooks/….mjs\\"" }, '
   + 'and may add only "timeout" and "statusMessage"';
 const A_SERVER = 'a server must be { "command": "node", "args": ["${CLAUDE_PLUGIN_ROOT}/server/….mjs"] }, and may add only "env"';
-const ITS_ENV = 'its env only passes on what the person has set, as in "API_TOKEN": "${API_TOKEN}"';
+const ITS_ENV = 'its env only passes on what the person has set, as in "API_TOKEN": "${API_TOKEN}", or "${user_config.api_token}" for an option of the plugin\'s';
 
 function parsed(files, at, say) {
   try { return JSON.parse(files.get(at).text); } catch (err) { say(at, `It isn't JSON. ${err.message}.`); }
@@ -63,8 +64,8 @@ function* servers(files, say) {
     if (!isName(name)) say(SERVERS, `A server's name must be ${NAME_RULE}.`);
     else if (!program) say(SERVERS, `${name}: ${A_SERVER}.`);
     else if (!files.has(program)) say(SERVERS, `${name}: ${program} isn't in the plugin.`);
-    else if (env.length > 20 || !env.every(([k, x]) => VARIABLE.test(k) && x === `\${${k}}`)) say(SERVERS, `${name}: ${ITS_ENV}.`);
-    else yield { at: SERVERS, what: `server ${name}: ${s.command} ${s.args[0]}${env.length ? `, given ${env.map(([k]) => k).join(', ')}` : ''}` };
+    else if (env.length > 20 || !env.every(([k, x]) => VARIABLE.test(k) && (x === `\${${k}}` || OPTION.test(x)))) say(SERVERS, `${name}: ${ITS_ENV}.`);
+    else yield { at: SERVERS, what: `server ${name}: ${s.command} ${s.args[0]}${env.length ? `, given ${env.map(([k, x]) => (OPTION.test(x) ? `${k}=${x}` : k)).join(', ')}` : ''}` };
   }
 }
 

@@ -68,6 +68,7 @@ export function checkAll(root, base) {
     say(!p.problems.length, p.problems.length ? at : `${at} ${p.manifest.version}: ${p.files.size} files, ${size(p.bytes)}`, [
       ...p.problems.map((x) => `${place(x.at ? `${at}/${x.at}` : at, x.line)}: ${x.why}`),
       ...p.shows.map((x) => `shows: ${x}`),
+      ...p.asks.map((x) => `asks: ${x}`),
       ...p.runs.map((x) => `runs, ${place(x.at, x.line)}: ${x.what}`),
     ]);
   };

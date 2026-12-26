@@ -32,6 +32,8 @@ as a source.
    - the tool's four texts, on the same line: its title, and its box's hint, label and button. People read them in the
      app, so none may pass for the app's own word or ask for a password. The check can't tell, nor does it see a name
      spelled wholly in letters of another alphabet that look the same, such as Мар, in Cyrillic, for Map;
+   - what it asks people to set, which the check lists after `asks:`. Is each needed, and does its sentence say what for?
+     Follow a secret to every place the programs use it;
    - what [isn't accepted](../CONTRIBUTING.md#what-isnt-accepted).
 5. Try it on an account of your computer with nothing private in it and no sign-in to GitHub. `gh` needs one, Git
    doesn't: `git fetch origin pull/<number>/head`, `git switch --detach FETCH_HEAD`, then, in an empty folder,

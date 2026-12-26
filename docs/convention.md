@@ -53,6 +53,7 @@ The first three are always there, with at least one skill, agent, server, hook o
 | `license` | One of `0BSD`, `Apache-2.0`, `BSD-2-Clause`, `BSD-3-Clause`, `CC0-1.0`, `CC-BY-4.0`, `ISC`, `MIT`, `MPL-2.0` and `Unlicense`. |
 | `homepage`, `repository` | Two https addresses, if you like. |
 | `keywords` | Ten short words at most, if you like. |
+| `userConfig` | What people can set, [an option each](#settings), if anything. |
 
 It has no other key. Skills, agents, servers, hooks and tools are found by their folders.
 
@@ -112,9 +113,10 @@ argument-hint: "[words]"
 }
 ```
 
-`env` is optional. It only passes on variables the person has set, so that no key is ever in a plugin; the README says
-which ones, and what each is for. The program gets the text `${WORD_TOOLS_TOKEN}` itself for one that isn't set, so it
-says then what to set. [Claude Code's page on MCP](https://code.claude.com/docs/en/mcp) has more.
+`env` is optional. It only passes on what the person has set, so that no key is ever in a plugin: a variable of theirs,
+as here, or [an option of the plugin's](#settings). The README says which variables, and what each is for. The program
+gets the text `${WORD_TOOLS_TOKEN}` itself for one that isn't set, so it says then what to set.
+[Claude Code's page on MCP](https://code.claude.com/docs/en/mcp) has more.
 
 ## Hooks
 
@@ -132,6 +134,67 @@ says then what to set. [Claude Code's page on MCP](https://code.claude.com/docs/
 
 A hook may also have a `timeout`, and a `statusMessage` of 100 characters at most.
 [Claude Code's page on hooks](https://code.claude.com/docs/en/hooks) lists the events and what a hook is told.
+
+## Settings
+
+`userConfig` in `plugin.json` names what people can set. The app shows each option on the plugin's page, under
+**Settings**, and keeps what is set there. The whole of a `plugin.json` with two:
+
+```json
+{
+  "name": "word-tools",
+  "version": "1.1.0",
+  "description": "Counts, trims and reorders words, so that a text fits its limit.",
+  "author": { "name": "Your Name", "url": "https://github.com/you" },
+  "license": "MIT",
+  "userConfig": {
+    "most_words": {
+      "type": "number",
+      "title": "Most words",
+      "description": "A text is shortened to this many words.",
+      "min": 10,
+      "max": 5000,
+      "default": 500
+    },
+    "api_token": {
+      "type": "string",
+      "title": "API token",
+      "description": "Opens your own word lists. Make one on the site's account page.",
+      "sensitive": true,
+      "required": true
+    }
+  }
+}
+```
+
+An option's name has lowercase letters, digits and underscores, and never changes: what people set stays with it. A
+plugin has 20 options at most.
+
+| Key | |
+|---|---|
+| `type` | `string`, `number`, `boolean` for a switch, which is off until someone sets it or its `default` is `true`, or `directory` or `file` for the full path of one. |
+| `title`, `description` | What people read beside it: 40 characters at most, and one sentence of 20 to 200. |
+| `default` | What it is until someone sets it. A path and a secret have none. |
+| `required` | `true` for one it can't do without: no session gets the plugin until it is set. |
+| `sensitive` | `true` for a secret, which is a `string`. The app keeps it encrypted and never shows it again. |
+| `options` | For a `string`: 2 to 20 texts to choose from, 40 characters each at most. One of them is its `default`, or it is `required`: Claude Code loads nothing of a plugin with neither. |
+| `min`, `max` | For a `number`. |
+
+It has no other key. A `default`, one of the `options` and a text that people set have no `${` in them: Claude Code would
+put a variable of its environment there. A plugin gets what is set in three places, always as text, even a number or a
+switch:
+
+- **A server**, in its `env`: `"API_TOKEN": "${user_config.api_token}"`. Never in its `args`: any program on the computer
+  can read a command line.
+- **A hook**, in its program's environment: `CLAUDE_PLUGIN_OPTION_MOST_WORDS`, the name in capitals.
+- **A skill**, in the text of its `SKILL.md`: `Keep it under ${user_config.most_words} words.` Never a secret, nor in a
+  line that a shell reads.
+
+An option that a server or a skill names is `required` or has a `default`, so that it always has a value. For one with
+none, a hook's program finds no variable. Take what is set as you take any input: the app checks its type, not whether it
+makes sense. A program never prints a secret, and sends it only where the README says.
+
+Settings need LLM Workstation 2.3.0 or later, and the README says so: an older one refuses the plugin.
 
 ## Tools in the app
 

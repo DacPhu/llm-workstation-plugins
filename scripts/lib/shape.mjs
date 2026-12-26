@@ -3,7 +3,14 @@
 import { shown } from './files.mjs';
 
 export const isObject = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
-const KINDS = { string: (v) => typeof v === 'string', number: Number.isFinite, list: Array.isArray, object: isObject };
+const KINDS = {
+  string: (v) => typeof v === 'string',
+  number: Number.isFinite,
+  boolean: (v) => typeof v === 'boolean',
+  plain: (v) => ['string', 'number', 'boolean'].includes(typeof v),
+  list: Array.isArray,
+  object: isObject,
+};
 
 // An object with these keys and no other, each of its kind. A key written with a ? may be left out.
 export function fits(v, shape) {

@@ -4,5 +4,15 @@
   "description": "<your sentence: what it does for the person>",
   "author": { "name": "<your name>" },
   "license": "MIT",
-  "keywords": []
+  "keywords": [],
+  "userConfig": {
+    "words_a_minute": {
+      "type": "number",
+      "title": "Words a minute",
+      "description": "How fast you read, to tell how long a text takes.",
+      "min": 50,
+      "max": 1000,
+      "default": 200
+    }
+  }
 }

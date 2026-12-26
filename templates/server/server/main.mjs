@@ -5,17 +5,19 @@ import { readFileSync } from 'node:fs';
 import { createInterface } from 'node:readline';
 
 const VERSIONS = ['2025-06-18', '2025-03-26', '2024-11-05'];   // of the protocol, the newest first
+const WORDS_A_MINUTE = Number(process.env.WORDS_A_MINUTE);   // an option of plugin.json's, passed on by .mcp.json
 const PLUGIN = JSON.parse(readFileSync(new URL('../.claude-plugin/plugin.json', import.meta.url), 'utf8'));
 
 // Each tool: what Claude reads to decide when to use it, and what it does.
 const TOOLS = {
   count_words: {
-    description: 'Counts the words, characters and lines of a text exactly.',
+    description: 'Counts the words, characters and lines of a text exactly, and the minutes it takes to read.',
     inputSchema: { type: 'object', properties: { text: { type: 'string', description: 'The text to count.' } }, required: ['text'] },
     annotations: { readOnlyHint: true, openWorldHint: false },
     run({ text }) {
       if (typeof text !== 'string') throw new Error('count_words needs a text.');
-      return `${text.split(/\s+/).filter(Boolean).length} words, ${[...text].length} characters, ${text.split('\n').length} lines`;
+      const words = text.split(/\s+/).filter(Boolean).length;
+      return `${words} words, ${[...text].length} characters, ${text.split('\n').length} lines, ${Math.ceil(words / WORDS_A_MINUTE)} min to read`;
     },
   },
 };

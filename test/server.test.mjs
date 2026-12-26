@@ -8,7 +8,9 @@ import test from 'node:test';
 import { ROOT } from './rig.mjs';
 
 test('The server template answers over stdin and stdout, and ends with them', async (t) => {
-  const child = spawn(process.execPath, [path.join(ROOT, 'templates/server/server/main.mjs')], { stdio: ['pipe', 'pipe', 'inherit'] });
+  const child = spawn(process.execPath, [path.join(ROOT, 'templates/server/server/main.mjs')], {
+    stdio: ['pipe', 'pipe', 'inherit'], env: { ...process.env, WORDS_A_MINUTE: '50' },
+  });
   t.after(() => child.kill());
   const lines = createInterface({ input: child.stdout })[Symbol.asyncIterator]();
   const send = (message) => child.stdin.write(`${typeof message === 'string' ? message : JSON.stringify({ jsonrpc: '2.0', ...message })}\n`);
@@ -23,7 +25,8 @@ test('The server template answers over stdin and stdout, and ends with them', as
   const { result: { tools } } = await ask({ id: 2, method: 'tools/list' });
   assert.deepEqual(tools.map((x) => [x.name, x.inputSchema.required]), [['count_words', ['text']]]);
   const call = (args, name = 'count_words') => ask({ id: 'a', method: 'tools/call', params: { name, arguments: args } });
-  assert.deepEqual((await call({ text: 'two words\n' })).result, { content: [{ type: 'text', text: '2 words, 10 characters, 2 lines' }] });
+  assert.deepEqual((await call({ text: 'two words\n' })).result, { content: [{ type: 'text', text: '2 words, 10 characters, 2 lines, 1 min to read' }] });
+  assert.match((await call({ text: 'a '.repeat(101) })).result.content[0].text, / 3 min to read$/, 'by the option set');
   assert.equal((await call({})).result.isError, true);
   assert.equal((await call({}, 'toString')).error.code, -32602);
   assert.equal((await ask({ id: 3, method: 'constructor' })).error.code, -32601);

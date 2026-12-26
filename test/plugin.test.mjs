@@ -40,6 +40,11 @@ const site = (changes) => tool({ site: { ...SITE, ...changes } });
 const box = (changes) => tool({ box: { ...BOX, ...changes } });
 const code = (changes) => box({ code: { ...CODE, ...changes } });
 const drawn = (...shapes) => ({ ...tool(), 'app/race.svg': icon(...shapes) });
+const NUMBER = { type: 'number', title: 'Most words', description: 'A text is shortened to this many words.', min: 10, max: 5000, default: 500 };
+const TEXT = { type: 'string', title: 'Tone', description: 'How a shortened text sounds to its reader.' };
+const asks = (userConfig) => manifest({ userConfig });
+const named = (at, userConfig, text) => ({ ...asks(userConfig), [at]: text });
+const inSkill = (userConfig, text) => named(SKILL, userConfig, `${front(TRIM)}${text}\n`);
 
 test('A plugin that follows the convention passes', (t) => {
   const p = checked(t, {
@@ -71,6 +76,20 @@ test('A plugin may only add tools to the app, two at most, each with a box or no
     'Word race, at https://play.example.com/, on play.example.com. Its box says: “Join a room with the code on its screen.”, “Room code”, “Join”',
     'Bảng chữ, at https://b.example.org/go?lang=en, on a.example.com, b.example.org',
   ]]);
+});
+
+test('A plugin may have people set options, and name them in a server\'s env and in a skill\'s text', (t) => {
+  const p = checked(t, {
+    ...inSkill({
+      most_words: NUMBER, tone: { ...TEXT, options: ['plain', 'warm'], default: 'plain' }, links: { ...TEXT, type: 'boolean', title: 'Links', default: false },
+      folder: { ...TEXT, type: 'directory', title: 'Folder' }, size: { ...TEXT, title: 'Size', options: ['small', 'large'], required: true }, api_token: { ...TEXT, title: 'API token', sensitive: true, required: true },
+    }, 'Keep it ${user_config.tone}, under ${user_config.most_words} words.'),
+    'README.md': '# word-tools\n\nSet `${user_config.anything}`, as the convention writes it.\n',
+    ...server({ env: { API_TOKEN: '${user_config.api_token}', HOME: '${HOME}' } }),
+  }, { mayRun: true });
+  assert.equal(said(p), '');
+  assert.deepEqual([p.asks[0], p.asks[5]], ['Most words (most_words, 500 until set): A text is shortened to this many words.', 'API token (api_token, a secret, needed): How a shortened text sounds to its reader.']);
+  assert.deepEqual(p.runs[0].what, 'server word-tools: node ${CLAUDE_PLUGIN_ROOT}/server/main.mjs, given API_TOKEN=${user_config.api_token}, HOME');
 });
 
 const REFUSED = [
@@ -152,6 +171,25 @@ const REFUSED = [
   ['a shell line too long to show', { [SKILL]: `${front(TRIM)}!\`${'a'.repeat(1000)}\`\n` }, /SKILL\.md:7: What it runs is too long to show/],
   ['too many shell lines to show', { [SKILL]: `${front(TRIM)}${'!`date`\n'.repeat(101)}` }, /^: It runs more than 100 things/],
 
+  ['settings that are nothing', asks({}), /plugin\.json: Its userConfig must be .*, with 1 to 20 options in it/],
+  ['settings in a list', asks([NUMBER]), /plugin\.json: Its userConfig must be/],
+  ['21 options', asks(Object.fromEntries(Array.from({ length: 21 }, (_, i) => [`a${i}`, NUMBER]))), /plugin\.json: Its userConfig must be/],
+  ...['mostWords', '1st', 'a-b', '__proto__', 'a'.repeat(41)].map((key) => [`${key} for an option`, { [PLUGIN]: JSON.stringify(MANIFEST).replace(/}$/, `,"userConfig":{"${key}":${JSON.stringify(NUMBER)}}}`) },
+    /plugin\.json: userConfig: “.*” must be a name of lowercase letters/]),
+  ['an option with another key', asks({ most_words: { ...NUMBER, multiple: true } }), /plugin\.json: userConfig, most_words: an option must be \{ "type"/],
+  ['an option with no title', asks({ most_words: { ...NUMBER, title: undefined } }), /most_words: an option must be/],
+  ['a server given an option that isn\'t there', { ...asks({ tone: TEXT }), ...server({ env: { A: '${user_config.nope}' } }) }, /^\.mcp\.json:1: plugin\.json's userConfig has no option “nope”/],
+  ['a server given part of an option', { ...asks({ tone: { ...TEXT, required: true } }), ...server({ env: { A: 'x${user_config.tone}' } }) }, /word-tools: its env only passes on/],
+  ['an option with no value for a server', { ...asks({ tone: TEXT }), ...server({ env: { TONE: '${user_config.tone}' } }) }, /^\.mcp\.json:1: tone must be required or have a default/],
+  ['an option with no value for a skill', inSkill({ tone: TEXT }, '${user_config.tone}'), /^skills\/trim\/SKILL\.md:7: tone must be required or have a default/],
+  ['an option no one closed', inSkill({ most_words: NUMBER }, '${user_config.most_words'), /SKILL\.md:7: plugin\.json's userConfig has no option/],
+  ['a secret in a skill', inSkill({ key: { ...TEXT, sensitive: true, required: true } }, '${user_config.key}'), /SKILL\.md:7: key is a secret/],
+  ['an option for a shell', inSkill({ most_words: NUMBER }, 'Now: !`head -n ${user_config.most_words} a.txt`'), /SKILL\.md:7: Only a server's env and the text of a SKILL\.md/],
+  ['an option for a shell block', inSkill({ most_words: NUMBER }, '```!\nhead -n ${user_config.most_words}\n```'), /SKILL\.md:8: Only a server's env/],
+  ['an option in front matter', { ...asks({ most_words: NUMBER }), ...skill({ 'allowed-tools': 'Bash(head -n ${user_config.most_words} *)' }) }, /SKILL\.md:4: Only a server's env/],
+  ['an option in a hook\'s message', { ...asks({ most_words: NUMBER }), ...hook(`node "${ROOT}/hooks/tidy.mjs"`, { statusMessage: '${user_config.most_words}' }) }, /^hooks\/hooks\.json:1: Only a server's env/],
+  ['an option in a file beside a skill', named('skills/trim/more.md', { most_words: NUMBER }, '${user_config.most_words}\n'), /^skills\/trim\/more\.md:1: Only a server's env/],
+
   ['a tools.json that isn\'t JSON', { ...tool(), 'app/tools.json': '{' }, /^app\/tools\.json: It isn't JSON\. Expected/],
   ['no tools', tools(), /^app\/tools\.json: It must be .*, with one or two tools in it/],
   ['three tools', tools(RACE, RACE, RACE), /^app\/tools\.json: It must be .*, with one or two tools in it/],
@@ -198,6 +236,28 @@ const VALUES = [
 for (const [what, given, values] of VALUES) {
   test(`Refused, with the rule: ${what}`, (t) => {
     for (const v of values) assert.match(said(checked(t, given(v))), new RegExp(`^app/tools\\.json: (?:word-race|tool 1): ${what} must be `, 'm'), JSON.stringify(v));
+  });
+}
+
+// What an option's keys don't take.
+const plain = { min: undefined, max: undefined, default: undefined };
+const SETTINGS = [
+  ['its type', (type) => ({ ...NUMBER, type }), ['text', 'Number', 'constructor']],
+  ['its title', (title) => ({ ...NUMBER, title }), ['', ' Most', 'Most\u200b', 'Two\nlines', 'a'.repeat(41)]],
+  ['its description', (description) => ({ ...NUMBER, description }), ['Words.', 'a'.repeat(201)]],
+  ['its options', (options) => ({ ...TEXT, options }), [[], ['one'], ['a', 'A'], ['a', ' b'], ['a', 7], ['a', 'b'.repeat(41)], Array.from({ length: 21 }, (_, i) => `${i}`), ['a', '${HOME}']]],
+  ['its options', (more) => ({ ...NUMBER, ...plain, ...more }), [{ options: ['1', '2'] }]],
+  ['with options, it', (more) => ({ ...TEXT, options: ['a', 'b'], ...more }), [{}, { required: false }]],
+  ['its min and max', (more) => ({ ...NUMBER, ...plain, ...more }), [{ min: 3, max: 2 }, { type: 'string', min: 1 }, { type: 'boolean', max: 1 }]],
+  ['a sensitive one', (more) => ({ ...TEXT, sensitive: true, ...more }), [{ type: 'number' }, { type: 'file' }, { options: ['a', 'b'] }, { default: 'x' }]],
+  ['its default', (more) => ({ ...NUMBER, ...plain, ...more }), [
+    { default: '7' }, { default: 7, min: 8 }, { default: 7, max: 6 }, { type: 'string', default: '' }, { type: 'string', default: 'Two\nlines' }, { type: 'string', default: 'a'.repeat(201) }, { type: 'string', default: 'in ${HOME}' },
+    { type: 'string', options: ['a', 'b'], default: 'c' }, { type: 'boolean', default: 'true' }, { type: 'directory', default: '~/Documents' }, { type: 'file', default: '/etc/hosts' },
+  ]],
+];
+for (const [what, given, values] of SETTINGS) {
+  test(`Refused, with the rule: ${what}, of an option`, (t) => {
+    for (const v of values) assert.match(said(checked(t, asks({ most_words: given(v) }))), new RegExp(`plugin\\.json: userConfig, most_words: ${what} must be `, 'm'), JSON.stringify(v));
   });
 }
 

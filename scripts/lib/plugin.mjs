@@ -1,9 +1,10 @@
 // One plugin's folder against docs/convention.md: its files, its plugin.json, its README and CHANGELOG, each skill and
-// agent, what it runs, and the tools it adds to the app.
+// agent, what it runs, what it asks people to set, and the tools it adds to the app.
 
 import { lineAt, readFolder } from './files.mjs';
 import { front } from './front.mjs';
 import { MANIFEST, readManifest } from './manifest.mjs';
+import { checkNamed, whatItAsks } from './options.mjs';
 import { HOOKS, SERVERS, whatRuns } from './runs.mjs';
 import { isName, isSentence, NAME_RULE } from './shape.mjs';
 import { TOOLS as APP_TOOLS, whatShows } from './tools.mjs';
@@ -57,9 +58,9 @@ function skillsAndAgents(files, say) {
   for (const at of folders) if (!files.has(`${at}/SKILL.md`)) say(at, 'It has no SKILL.md.');
 }
 
-// { manifest, files, bytes, runs, shows, problems, waits }. `shows`: the sites its tools open. `mayRun`: a maintainer said
-// it may run programs; `waits`: none has yet, which is the last of its problems. `template`: its placeholders are still to
-// be filled in.
+// { manifest, files, bytes, runs, shows, asks, problems, waits }. `shows`: the sites its tools open; `asks`: the options it
+// has people set. `mayRun`: a maintainer said it may run programs; `waits`: none has yet, which is the last of its
+// problems. `template`: its placeholders are still to be filled in.
 export function checkPlugin(dir, name, { mayRun = false, template = false } = {}) {
   const { files, bytes, problems } = readFolder(dir);
   const say = (at, why, line) => problems.push({ at, line, why });
@@ -96,6 +97,7 @@ export function checkPlugin(dir, name, { mayRun = false, template = false } = {}
     say('', 'It adds nothing yet: no skill, agent, server, hook or tool.');
   }
   const shows = whatShows(files, say);
+  checkNamed(files, manifest.userConfig, say);
 
   const { runs, problems: unsafe } = whatRuns(files);
   problems.push(...unsafe);
@@ -103,5 +105,5 @@ export function checkPlugin(dir, name, { mayRun = false, template = false } = {}
   if (waits) {
     say('', 'It runs programs, so a maintainer reads them first. See "Plugins that run programs" in CONTRIBUTING.md.');
   }
-  return { manifest, files, bytes, runs, shows, problems, waits };
+  return { manifest, files, bytes, runs, shows, asks: whatItAsks(manifest.userConfig), problems, waits };
 }
