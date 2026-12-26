@@ -6,6 +6,21 @@
   },
   "plugins": [
     {
+      "name": "kahoot",
+      "source": "./plugins/kahoot",
+      "description": "Adds a tool to LLM Workstation that opens kahoot.it, where you join a Kahoot game and play it yourself.",
+      "version": "1.0.0",
+      "author": {
+        "name": "LLM Workstation",
+        "url": "https://github.com/DacPhu/llm-workstation-plugins"
+      },
+      "license": "MIT",
+      "keywords": [
+        "quiz",
+        "kahoot"
+      ]
+    },
+    {
       "name": "quiz-maker",
       "source": "./plugins/quiz-maker",
       "description": "Turns notes, files or a topic into a multiple-choice quiz that fits Kahoot's import spreadsheet.",

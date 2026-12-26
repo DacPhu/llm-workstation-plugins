@@ -1,0 +1,20 @@
+{
+  "tools": [
+    {
+      "id": "kahoot",
+      "title": "Kahoot",
+      "icon": "quiz.svg",
+      "width": 420,
+      "site": {
+        "start": "https://kahoot.it/",
+        "hosts": ["kahoot.it"]
+      },
+      "box": {
+        "label": "Game PIN",
+        "hint": "Play a Kahoot game in Kahoot's own page.",
+        "button": "Join",
+        "code": { "characters": "digits", "shortest": 4, "longest": 12, "parameter": "pin" }
+      }
+    }
+  ]
+}
