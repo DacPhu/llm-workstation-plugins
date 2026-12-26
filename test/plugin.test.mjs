@@ -82,13 +82,13 @@ test('A plugin may have people set options, and name them in a server\'s env and
   const p = checked(t, {
     ...inSkill({
       most_words: NUMBER, tone: { ...TEXT, options: ['plain', 'warm'], default: 'plain' }, links: { ...TEXT, type: 'boolean', title: 'Links', default: false },
-      folder: { ...TEXT, type: 'directory', title: 'Folder' }, api_token: { ...TEXT, title: 'API token', sensitive: true, required: true },
+      folder: { ...TEXT, type: 'directory', title: 'Folder' }, size: { ...TEXT, title: 'Size', options: ['small', 'large'], required: true }, api_token: { ...TEXT, title: 'API token', sensitive: true, required: true },
     }, 'Keep it ${user_config.tone}, under ${user_config.most_words} words.'),
     'README.md': '# word-tools\n\nSet `${user_config.anything}`, as the convention writes it.\n',
     ...server({ env: { API_TOKEN: '${user_config.api_token}', HOME: '${HOME}' } }),
   }, { mayRun: true });
   assert.equal(said(p), '');
-  assert.deepEqual([p.asks[0], p.asks[4]], ['Most words (most_words, 500 until set): A text is shortened to this many words.', 'API token (api_token, a secret, needed): How a shortened text sounds to its reader.']);
+  assert.deepEqual([p.asks[0], p.asks[5]], ['Most words (most_words, 500 until set): A text is shortened to this many words.', 'API token (api_token, a secret, needed): How a shortened text sounds to its reader.']);
   assert.deepEqual(p.runs[0].what, 'server word-tools: node ${CLAUDE_PLUGIN_ROOT}/server/main.mjs, given API_TOKEN=${user_config.api_token}, HOME');
 });
 
@@ -249,12 +249,13 @@ const SETTINGS = [
   ['its type', (type) => ({ ...NUMBER, type }), ['text', 'Number', 'constructor']],
   ['its title', (title) => ({ ...NUMBER, title }), ['', ' Most', 'Most\u200b', 'Two\nlines', 'a'.repeat(41)]],
   ['its description', (description) => ({ ...NUMBER, description }), ['Words.', 'a'.repeat(201)]],
-  ['its options', (options) => ({ ...TEXT, options }), [[], ['one'], ['a', 'A'], ['a', ' b'], ['a', 7], ['a', 'b'.repeat(41)], Array.from({ length: 21 }, (_, i) => `${i}`)]],
+  ['its options', (options) => ({ ...TEXT, options }), [[], ['one'], ['a', 'A'], ['a', ' b'], ['a', 7], ['a', 'b'.repeat(41)], Array.from({ length: 21 }, (_, i) => `${i}`), ['a', '${HOME}']]],
   ['its options', (more) => ({ ...NUMBER, ...plain, ...more }), [{ options: ['1', '2'] }]],
+  ['with options, it', (more) => ({ ...TEXT, options: ['a', 'b'], ...more }), [{}, { required: false }]],
   ['its min and max', (more) => ({ ...NUMBER, ...plain, ...more }), [{ min: 3, max: 2 }, { type: 'string', min: 1 }, { type: 'boolean', max: 1 }]],
   ['a sensitive one', (more) => ({ ...TEXT, sensitive: true, ...more }), [{ type: 'number' }, { type: 'file' }, { options: ['a', 'b'] }, { default: 'x' }]],
   ['its default', (more) => ({ ...NUMBER, ...plain, ...more }), [
-    { default: '7' }, { default: 7, min: 8 }, { default: 7, max: 6 }, { type: 'string', default: '' }, { type: 'string', default: 'Two\nlines' }, { type: 'string', default: 'a'.repeat(201) },
+    { default: '7' }, { default: 7, min: 8 }, { default: 7, max: 6 }, { type: 'string', default: '' }, { type: 'string', default: 'Two\nlines' }, { type: 'string', default: 'a'.repeat(201) }, { type: 'string', default: 'in ${HOME}' },
     { type: 'string', options: ['a', 'b'], default: 'c' }, { type: 'boolean', default: 'true' }, { type: 'directory', default: '~/Documents' }, { type: 'file', default: '/etc/hosts' },
   ]],
 ];

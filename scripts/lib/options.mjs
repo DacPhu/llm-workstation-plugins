@@ -16,25 +16,28 @@ const isShaped = (o) => fits(o, {
   'required?': 'boolean', 'sensitive?': 'boolean', 'default?': 'plain', 'options?': 'list', 'min?': 'number', 'max?': 'number',
 });
 
-const areChoices = (v) => v.length >= 2 && v.length <= 20 && v.every((c) => isLine(c, 40)) && new Set(v.map((c) => c.toLowerCase())).size === v.length;
+// A text to hand over: with "${" in it, Claude Code would put a variable of its environment there.
+const isText = (v, max) => isLine(v, max) && !v.includes('${');
+const areChoices = (v) => v.length >= 2 && v.length <= 20 && v.every((c) => isText(c, 40)) && new Set(v.map((c) => c.toLowerCase())).size === v.length;
 const IS_DEFAULT = {
-  string: ({ options }, v) => isLine(v, 200) && (!options || options.includes(v)),
+  string: ({ options }, v) => isText(v, 200) && (!options || options.includes(v)),
   number: ({ min = -Infinity, max = Infinity }, v) => Number.isFinite(v) && v >= min && v <= max,
   boolean: (_, v) => typeof v === 'boolean',
 };
 
 // What is wrong with an option of the right shape.
 function wrongWith(o) {
-  const { type, title, description, sensitive, options, min, max } = o;
+  const { type, title, description, required, sensitive, options, min, max } = o;
   const [text, number] = [type === 'string', type === 'number'];
   const rules = [
     [TYPES.includes(type), `its type must be one of ${TYPES.join(', ')}.`],
     [isLine(title, 40), 'its title must be 40 characters at most, on one line.'],
     [isSentence(description, 200), 'its description must be one sentence of 20 to 200 characters that starts with a letter.'],
-    [options === undefined || (text && areChoices(options)), 'its options must be 2 to 20 different texts of 40 characters at most, for a string.'],
+    [options === undefined || (text && areChoices(options)), 'its options must be 2 to 20 different texts of 40 characters at most, with no "${", for a string.'],
+    [!options || required || o.default !== undefined, 'with options, it must be required or have one of them as its default, or Claude Code loads nothing of the plugin.'],
     [(min ?? max) === undefined || (number && (min ?? max) <= (max ?? min)), 'its min and max must be for a number, the min no higher than the max.'],
     [!sensitive || (text && !options && o.default === undefined), 'a sensitive one must be a string, with no options and no default.'],
-    [o.default === undefined || IS_DEFAULT[type]?.(o, o.default), 'its default must be a value it takes. A directory and a file have none.'],
+    [o.default === undefined || IS_DEFAULT[type]?.(o, o.default), 'its default must be a value it takes, with no "${" in it. A directory and a file have none.'],
   ];
   return rules.filter(([ok]) => !ok).map(([, why]) => why);
 }

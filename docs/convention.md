@@ -172,17 +172,20 @@ plugin has 20 options at most.
 
 | Key | |
 |---|---|
-| `type` | `string`, `number`, `boolean` for a switch, or `directory` or `file` for the full path of one. |
+| `type` | `string`, `number`, `boolean` for a switch, which is off until someone sets it or its `default` is `true`, or `directory` or `file` for the full path of one. |
 | `title`, `description` | What people read beside it: 40 characters at most, and one sentence of 20 to 200. |
 | `default` | What it is until someone sets it. A path and a secret have none. |
 | `required` | `true` for one it can't do without: no session gets the plugin until it is set. |
 | `sensitive` | `true` for a secret, which is a `string`. The app keeps it encrypted and never shows it again. |
-| `options` | For a `string`: 2 to 20 texts to choose from, 40 characters each at most. |
+| `options` | For a `string`: 2 to 20 texts to choose from, 40 characters each at most. One of them is its `default`, or it is `required`: Claude Code loads nothing of a plugin with neither. |
 | `min`, `max` | For a `number`. |
 
-It has no other key. A plugin gets what is set in three places, always as text, even a number or a switch:
+It has no other key. A `default`, one of the `options` and a text that people set have no `${` in them: Claude Code would
+put a variable of its environment there. A plugin gets what is set in three places, always as text, even a number or a
+switch:
 
-- **A server**, in its `env`: `"API_TOKEN": "${user_config.api_token}"`.
+- **A server**, in its `env`: `"API_TOKEN": "${user_config.api_token}"`. Never in its `args`: any program on the computer
+  can read a command line.
 - **A hook**, in its program's environment: `CLAUDE_PLUGIN_OPTION_MOST_WORDS`, the name in capitals.
 - **A skill**, in the text of its `SKILL.md`: `Keep it under ${user_config.most_words} words.` Never a secret, nor in a
   line that a shell reads.
