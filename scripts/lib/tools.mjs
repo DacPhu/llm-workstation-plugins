@@ -8,14 +8,27 @@ export const TOOLS = 'app/tools.json';
 const A_TOOL = 'a tool must be { "id": …, "title": …, "icon": …, "width": …, "site": { "start": …, "hosts": [ … ] } }, '
   + 'and may add only "box": { "label": …, "hint": …, "button": …, "code": { "characters": …, "shortest": …, "longest": …, "parameter": … } }';
 
-// Letters, digits and plain punctuation. Not the sign that turns the one before it into an emoji, which a file may have.
-const isText = (v, max) => isLine(v, max) && /^[\p{L}\p{N}](?!.*(?:\ufe0f| {2}))[\p{L}\p{M}\p{N} .,:;!?'’()&/+-]*$/u.test(v);
 const isWhole = (v, from, to) => Number.isInteger(v) && v >= from && v <= to;
 
-// The names of the app's own places, and names that would pass for its own or for Claude's.
-const PLACES = ['accounts', 'app', 'assistant', 'buddy', 'calls', 'chat', 'cowork', 'extensions', 'files', 'git', 'map', 'memory',
-  'memory & cowork', 'project', 'proxy', 'server', 'settings', 'stats', 'terminal'];
-const isTitle = (v) => isText(v, 24) && !PLACES.includes(v.toLowerCase()) && !/llm|claude|anthropic/i.test(v);
+// A tool's title and its box's three texts are read among the app's own words, so none may pass for one of those. The app
+// refuses the same texts, in the same sentences.
+// Letters, digits, these signs and single spaces. Not the sign that turns the one before it into an emoji, which a file
+// may have.
+const isText = (v, max, signs) => isLine(v, max)
+  && new RegExp(`^[\\p{L}\\p{N}](?!.*(?:\\ufe0f| {2}))[\\p{L}\\p{M}\\p{N} ${signs}]*$`, 'u').test(v);
+// A text as it looks: without accents, a letter of another shape as the plain one. And its letters and digits alone.
+const looks = (v) => v.normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase();
+const letters = (v) => looks(v).replace(/[^\p{L}\p{N}]/gu, '');
+const isMixed = (v) => /\p{Script=Latin}/u.test(looks(v)) && /[\p{Script=Cyrillic}\p{Script=Greek}]/u.test(looks(v));
+const NAMES = /(?<![a-z])(?:llm[^a-z]*workstation|claude|anthropic|codex|chat[^a-z]*gpt|gemini|antigravity)(?![a-z])/;
+const textRules = (what, v, max, signs = '.,:;!?\'’()&/+-', only = '') => [
+  [isText(v, max, signs), `${what} must be a plain line of ${max} characters at most that starts with a letter or a digit${only}.`],
+  [!isMixed(v), `${what} must be in one alphabet, with no Latin letter beside a Cyrillic or a Greek one.`],
+  [!NAMES.test(looks(v)), `${what} must be free of the names LLM Workstation, Claude, Anthropic, Codex, ChatGPT, Gemini and Antigravity.`],
+];
+// The app's own places.
+const PLACES = ['Accounts', 'App', 'Assistant', 'Buddy', 'Calls', 'Chat', 'Cowork', 'Extensions', 'Files', 'Git', 'Map', 'Memory',
+  'Memory & Cowork', 'Project', 'Proxy', 'Server', 'Settings', 'Stats', 'Terminal'].map(letters);
 
 // A public site's exact name: no wildcard, no address in numbers, no name of a home or an office network, and none in
 // letters of another alphabet, which it would hide behind an xn--.
@@ -40,18 +53,20 @@ function wrongWith(t, files) {
   const { hosts, start } = t.site;
   const rules = [
     [isName(t.id), `its id must be ${NAME_RULE}.`],
-    [isTitle(t.title), 'its title must be a name of 24 plain characters at most, and none of the app\'s own.'],
+    ...textRules('its title', t.title, 24, '&\'+!-', ', with no sign but & \' + - and !'),
+    [!PLACES.includes(letters(t.title)), 'its title must be a name of its own, not one of the app\'s.'],
     [files.has(iconOf(t)), 'its icon must be an .svg file in app/, named in lowercase words joined by hyphens.'],
     [isWhole(t.width, 360, 720), 'its width must be a whole number from 360 to 720.'],
-    [isWhole(hosts.length, 1, 5) && hosts.every(isHost), 'its hosts must be one to five exact names of public sites, such as play.example.com.'],
+    [isWhole(hosts.length, 1, 5) && hosts.every(isHost) && new Set(hosts).size === hosts.length,
+      'its hosts must be 1 to 5 exact names of public hosts, such as play.example.com, each once.'],
     [isStart(start, hosts), 'its start must be an https address on one of its hosts, as a browser writes it: https://play.example.com/, for example.'],
   ];
   if (t.box) {
     const { label, hint, button, code } = t.box;
     rules.push(
-      [isText(label, 24), 'its box\'s label must be 24 plain characters at most.'],
-      [isText(hint, 100), 'its box\'s hint must be 100 plain characters at most.'],
-      [isText(button, 12), 'its box\'s button must be 12 plain characters at most.'],
+      ...textRules('its box\'s label', label, 24),
+      ...textRules('its box\'s hint', hint, 100),
+      ...textRules('its box\'s button', button, 12),
       [['digits', 'letters and digits'].includes(code.characters), 'its code\'s characters must be "digits" or "letters and digits".'],
       [isWhole(code.shortest, 1, 32) && isWhole(code.longest, code.shortest, 32), 'its code\'s shortest and longest must be whole numbers from 1 to 32.'],
       [/^[a-z][a-z0-9_-]{0,31}$/i.test(code.parameter), 'its code\'s parameter must be a name in an address, such as pin.'],
@@ -91,7 +106,7 @@ function checkIcon(at, text, say) {
   if (odd >= 0) say(at, `This line must be one ${Object.keys(SHAPES).join(', ')}, with its numbers, and fill or stroke as none or currentColor.`, odd + 2);
 }
 
-// What each tool opens, a line for the report.
+// What each tool opens and what people read on it, a line for the report.
 export function whatShows(files, say) {
   if (!files.has(TOOLS)) return [];
   let json;
@@ -107,11 +122,13 @@ export function whatShows(files, say) {
 
   tools.forEach((t, i) => { for (const why of wrongWith(t, files)) say(TOOLS, `${nameOf(t, i)}: ${why}`); });
   if (new Set(tools.map((t) => t.id)).size < tools.length) say(TOOLS, 'Its two tools have one id.');
+  if (new Set(tools.map((t) => letters(t.title))).size < tools.length) say(TOOLS, 'Its two tools have one title.');
   const icons = tools.map(iconOf);
   for (const [at, { text }] of files) {
     if (at === TOOLS || !at.startsWith('app/')) continue;
     if (icons.includes(at)) checkIcon(at, text, say);
     else say(at, `No tool in ${TOOLS} has it as its icon.`);
   }
-  return tools.map((t) => `${t.title}, at ${t.site.start}, on ${t.site.hosts.join(', ')}`);
+  return tools.map(({ title, site, box }) => `${title}, at ${site.start}, on ${site.hosts.join(', ')}`
+    + (box ? `. Its box says: ${[box.hint, box.label, box.button].map((v) => `“${v}”`).join(', ')}` : ''));
 }
